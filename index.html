@@ -1,155 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>B.E.D - Bedsores Early Detection</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js"></script>
-  <style>
-    body { font-family: Arial, sans-serif; background-color: #f0f0f0; text-align: center; padding: 20px; }
-    .container { background: #fff; padding: 20px; border-radius: 10px; max-width: 900px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-    h1 { color: #333; margin-bottom: 20px; }
-    .reading { font-size: 1.2rem; margin: 10px 0; }
-    #skinCondition { font-weight: bold; margin-top: 10px; }
-    canvas { margin-top: 30px; background: #f9f9f9; border-radius: 10px; }
-    table { width: 100%; margin-top: 20px; border-collapse: collapse; }
-    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
-    th { background-color: #eee; }
-  </style>
-</head>
+<html>
 <body>
+<h1>Firebase Test</h1>
+<div id="output">Waiting...</div>
 
-<div class="container">
-  <h1>B.E.D - Bedsores Early Detection</h1>
-
-  <div class="reading">Pressure: <span id="pressure">--</span> mmHg</div>
-  <div class="reading">Temperature: <span id="temp">--</span> °C</div>
-  <div class="reading">Risk Percentage: <span id="risk">--</span>%</div>
-  <div class="reading" id="skinCondition">Skin Condition: --</div>
-
-  <canvas id="graph" width="800" height="400"></canvas>
-
-  <h2>History</h2>
-  <table id="historyTable">
-    <thead>
-      <tr>
-        <th>Time</th>
-        <th>Pressure (mmHg)</th>
-        <th>Temperature (°C)</th>
-        <th>Risk %</th>
-        <th>Skin Condition</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-</div>
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js"></script>
 
 <script>
-  // ----- Firebase Setup -----
-  const firebaseConfig = {
-    apiKey: "AIzaSyBfHNHM3YxdhJdj4eUJSJ0fgUIaWgMKNJw",
-    authDomain: "b-e-d-9585d.firebaseapp.com",
-    databaseURL: "https://b-e-d-9585d-default-rtdb.firebaseio.com",
-    projectId: "b-e-d-9585d"
-  };
-  const app = firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-  const bedRef = db.ref("BED_DATA");
+const firebaseConfig = {
+  apiKey: "AIzaSyBfHNHM3YxdhJdj4eUJSJ0fgUIaWgMKNJw",
+  authDomain: "b-e-d-9585d.firebaseapp.com",
+  databaseURL: "https://b-e-d-9585d-default-rtdb.firebaseio.com",
+  projectId: "b-e-d-9585d"
+};
 
-  // ----- HTML Elements -----
-  const pressureEl = document.getElementById("pressure");
-  const tempEl = document.getElementById("temp");
-  const riskEl = document.getElementById("risk");
-  const skinEl = document.getElementById("skinCondition");
-  const historyTableBody = document.querySelector("#historyTable tbody");
+const app = firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ref = db.ref("BED_DATA");
 
-  // ----- Chart Setup -----
-  const ctx = document.getElementById("graph").getContext("2d");
-  const chartData = {
-    labels: [],
-    datasets: [
-      { label: 'Pressure (mmHg)', data: [], borderColor: 'blue', backgroundColor: 'blue', fill: false, tension: 0.2 },
-      { label: 'Temperature (°C)', data: [], borderColor: 'red', backgroundColor: 'red', fill: false, tension: 0.2 },
-      { label: 'Risk %', data: [], borderColor: 'green', backgroundColor: 'green', fill: false, tension: 0.2 }
-    ]
-  };
-  const chartConfig = {
-    type: 'line',
-    data: chartData,
-    options: {
-      responsive: true,
-      animation: false,
-      plugins: {
-        legend: { display: true, position: 'top' },
-        tooltip: {
-          mode: 'index',
-          intersect: false,
-          callbacks: {
-            label: function(context) {
-              return `${context.dataset.label}: ${context.raw}`;
-            }
-          }
-        }
-      },
-      interaction: { mode: 'nearest', axis: 'x', intersect: false },
-      scales: {
-        y: { beginAtZero: true }
-      }
-    }
-  };
-  const chart = new Chart(ctx, chartConfig);
-
-  // ----- Skin Condition Logic -----
-  function getSkinCondition(risk) {
-    if (risk < 20) return { text: "Normal", color: "green" };
-    if (risk < 50) return { text: "Low Risk – Take Precautions", color: "orange" };
-    if (risk < 80) return { text: "Moderate Risk – Monitor Closely", color: "darkorange" };
-    return { text: "High Risk – Take Action!", color: "red" };
-  }
-
-  function addData(time, pressure, temp, risk, skinText) {
-    if (chartData.labels.length > 20) {
-      chartData.labels.shift();
-      chartData.datasets.forEach(ds => ds.data.shift());
-    }
-    chartData.labels.push(time);
-    chartData.datasets[0].data.push(pressure);
-    chartData.datasets[1].data.push(temp);
-    chartData.datasets[2].data.push(risk);
-    chart.update();
-
-    // Add to table
-    const row = historyTableBody.insertRow();
-    row.insertCell(0).innerText = time;
-    row.insertCell(1).innerText = pressure;
-    row.insertCell(2).innerText = temp;
-    row.insertCell(3).innerText = risk.toFixed(1);
-    row.insertCell(4).innerText = skinText;
-  }
-
-  // ----- Firebase Listener -----
-  bedRef.on("value", snapshot => {
-    const data = snapshot.val();
-    if (!data) return;
-
-    const pressure = data.pressure;
-    const temp = data.temperature;
-    const risk = data.riskPercent;
-
-    pressureEl.innerText = pressure;
-    tempEl.innerText = temp;
-    riskEl.innerText = risk.toFixed(1);
-
-    const skin = getSkinCondition(risk);
-    skinEl.innerText = "Skin Condition: " + skin.text;
-    skinEl.style.color = skin.color;
-
-    const time = new Date().toLocaleTimeString();
-    addData(time, pressure, temp, risk, skin.text);
-  });
+ref.on("value", snapshot => {
+  document.getElementById("output").innerText = JSON.stringify(snapshot.val());
+});
 </script>
-
 </body>
 </html>
+
